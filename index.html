@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -15,80 +16,149 @@
 
 <body>
     <main class="app">
+
         <header class="header">
-            <h1>QR CODE GENERATOR</h1>
-            <p>Tạo mã QR nhanh chóng</p>
+            <div>
+                <h1>QR CODE GENERATOR</h1>
+                <p>Tạo mã QR nhanh chóng</p>
+            </div>
         </header>
 
-        <section class="panel">
-            <label for="qrContent">Nội dung QR</label>
-            <textarea id="qrContent" rows="3" placeholder="Nhập nội dung cần tạo QR..."></textarea>
+        <div class="workspace">
 
-            <label for="qrName">Tên hiển thị bên dưới QR</label>
-            <input id="qrName" type="text" placeholder="Nhập tên">
+            <!-- CỘT TRÁI: THIẾT LẬP -->
+            <section class="panel">
 
-            <div class="section-title">Cài đặt số thứ tự</div>
+                <h2 class="panel-heading">THIẾT LẬP QR CODE</h2>
 
-            <label class="switch-row">
-                <input type="checkbox" id="showNumber" checked>
-                <span>Hiển thị số thứ tự</span>
-            </label>
+                <label for="qrContent">Nội dung QR Code</label>
+                <textarea
+                    id="qrContent"
+                    rows="3"
+                    placeholder="Nhập nội dung cần tạo QR..."
+                ></textarea>
 
-            <div class="two-columns">
-                <div>
-                    <label for="startNumber">Số bắt đầu</label>
-                    <input id="startNumber" type="number" min="0" value="1">
+                <label for="qrName">Tên hiển thị bên dưới QR</label>
+                <input
+                    id="qrName"
+                    type="text"
+                    placeholder="Nhập tên"
+                >
+
+                <div class="section-title">Cài đặt số thứ tự</div>
+
+                <label class="switch-row">
+                    <input type="checkbox" id="showNumber" checked>
+                    <span>Hiển thị số thứ tự</span>
+                </label>
+
+                <div class="two-columns">
+                    <div>
+                        <label for="startNumber">Số bắt đầu</label>
+                        <input
+                            id="startNumber"
+                            type="number"
+                            min="0"
+                            max="999999999"
+                            value="1"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="digitCount">Số chữ số</label>
+                        <input
+                            id="digitCount"
+                            type="number"
+                            min="1"
+                            max="9"
+                            value="3"
+                        >
+                    </div>
                 </div>
-                <div>
-                    <label for="digitCount">Số chữ số</label>
-                    <input id="digitCount" type="number" min="1" max="9" value="3">
+
+                <div class="section-title">Màu sắc</div>
+
+                <div class="two-columns color-columns">
+                    <div>
+                        <label for="numberColor">Màu số thứ tự</label>
+                        <input
+                            id="numberColor"
+                            type="color"
+                            value="#ff0000"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="nameColor">Màu tên</label>
+                        <input
+                            id="nameColor"
+                            type="color"
+                            value="#000000"
+                        >
+                    </div>
                 </div>
-            </div>
 
-            <div class="section-title">Màu sắc</div>
+                <label for="qrSize">Kích thước QR (pixel)</label>
+                <select id="qrSize">
+                    <option value="200">Nhỏ - 200 px</option>
+                    <option value="300" selected>Trung bình - 300 px</option>
+                    <option value="400">Lớn - 400 px</option>
+                    <option value="500">Rất lớn - 500 px</option>
+                </select>
 
-            <div class="two-columns color-columns">
-                <div>
-                    <label for="numberColor">Màu số thứ tự</label>
-                    <input id="numberColor" type="color" value="#ff0000">
+                <div class="button-grid">
+                    <button id="createBtn" class="primary">
+                        TẠO / XEM TRƯỚC
+                    </button>
+
+                    <button id="nextBtn" class="secondary">
+                        TẠO QR TIẾP THEO
+                    </button>
+
+                    <button id="saveBtn" class="secondary">
+                        LƯU ẢNH PNG
+                    </button>
+
+                    <button id="printBtn" class="secondary">
+                        IN TRỰC TIẾP
+                    </button>
                 </div>
-                <div>
-                    <label for="nameColor">Màu tên</label>
-                    <input id="nameColor" type="color" value="#000000">
+
+                <button id="installBtn" class="install-button" hidden>
+                    CÀI ĐẶT ỨNG DỤNG
+                </button>
+
+                <div id="status" class="status" role="status">
+                    Sẵn sàng
                 </div>
-            </div>
 
-            <label for="qrSize">Kích thước QR</label>
-            <select id="qrSize">
-                <option value="200">Nhỏ - 200 px</option>
-                <option value="300" selected>Trung bình - 300 px</option>
-                <option value="400">Lớn - 400 px</option>
-                <option value="500">Rất lớn - 500 px</option>
-            </select>
+            </section>
 
-            <div class="button-grid">
-                <button id="createBtn" class="primary">TẠO QR</button>
-                <button id="nextBtn" class="secondary">TẠO QR TIẾP THEO</button>
-                <button id="saveBtn" class="secondary">LƯU ẢNH PNG</button>
-                <button id="printBtn" class="secondary">IN QR</button>
-            </div>
+            <!-- CỘT PHẢI: XEM TRƯỚC -->
+            <section class="preview-panel">
 
-            <button id="installBtn" class="install-button" hidden>
-                CÀI ĐẶT ỨNG DỤNG
-            </button>
-        </section>
+                <h2>XEM TRƯỚC QR CODE</h2>
 
-        <section class="preview-panel">
-            <h2>Xem trước</h2>
-            <div id="preview">
-                <p class="placeholder">Mã QR sẽ hiển thị ở đây</p>
-            </div>
-        </section>
+                <div class="preview-area">
+                    <div id="preview">
+                        <p class="placeholder">
+                            QR Code sẽ hiển thị tại đây
+                        </p>
+                    </div>
+                </div>
+
+                <p class="preview-note">
+                    Hình ảnh xem trước sẽ cập nhật khi bạn tạo QR.
+                </p>
+
+            </section>
+
+        </div>
 
         <footer>Devil_nguyen</footer>
+
     </main>
 
-    <!-- Thư viện QR chạy từ file nội bộ -->
     <script src="./qrcode.min.js"></script>
     <script src="./app.js"></script>
 </body>
