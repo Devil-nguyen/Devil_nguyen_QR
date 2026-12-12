@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "devil-nguyen-qr-v2";
+const CACHE_NAME = "devil-nguyen-qr-v3";
 
 const FILES_TO_CACHE = [
     "./",
@@ -51,12 +51,6 @@ self.addEventListener("fetch", (event) => {
                         cache.put(event.request, copy);
                     });
                 }
-
-                return response;
-            });
-        })
-    );
-});
 
                 return response;
             });
