@@ -1,4 +1,5 @@
-const CACHE_NAME = "devil-nguyen-qr-v1";
+
+const CACHE_NAME = "devil-nguyen-qr-v2";
 
 const FILES_TO_CACHE = [
     "./",
@@ -7,6 +8,7 @@ const FILES_TO_CACHE = [
     "./app.js",
     "./manifest.webmanifest",
     "./icon.svg",
+    "./icon-512.png",
     "./qrcode.min.js"
 ];
 
@@ -49,6 +51,12 @@ self.addEventListener("fetch", (event) => {
                         cache.put(event.request, copy);
                     });
                 }
+
+                return response;
+            });
+        })
+    );
+});
 
                 return response;
             });
