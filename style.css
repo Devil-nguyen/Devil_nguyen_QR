@@ -1,10 +1,15 @@
+
 * {
     box-sizing: border-box;
 }
 
+html {
+    min-height: 100%;
+}
+
 body {
     margin: 0;
-    padding: 16px;
+    padding: 18px;
     background: #eef2f7;
     color: #172033;
     font-family: Arial, Helvetica, sans-serif;
@@ -12,38 +17,57 @@ body {
 
 .app {
     width: 100%;
-    max-width: 650px;
+    max-width: 1450px;
     margin: 0 auto;
 }
 
 .header {
     text-align: center;
-    margin: 8px 0 20px;
+    margin: 4px 0 20px;
 }
 
 .header h1 {
     margin: 0;
     color: #172554;
-    font-size: 25px;
+    font-size: 27px;
+    font-weight: bold;
 }
 
 .header p {
     color: #64748b;
-    margin: 8px 0 0;
+    margin: 7px 0 0;
+    font-size: 15px;
+}
+
+/* BỐ CỤC HAI CỘT */
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(350px, 0.9fr) minmax(420px, 1.1fr);
+    gap: 20px;
+    align-items: start;
 }
 
 .panel,
 .preview-panel {
     background: white;
-    padding: 20px;
+    padding: 24px;
     border-radius: 14px;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.07);
-    margin-bottom: 16px;
+    min-width: 0;
 }
+
+.panel-heading {
+    margin: 0 0 20px;
+    color: #172554;
+    font-size: 19px;
+}
+
+/* NHÃN VÀ Ô NHẬP */
 
 label {
     display: block;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: bold;
     margin: 14px 0 7px;
 }
@@ -53,17 +77,18 @@ input[type="number"],
 textarea,
 select {
     width: 100%;
-    padding: 12px;
+    padding: 11px 12px;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
-    font-size: 16px;
+    font-size: 15px;
     background: white;
     color: #172033;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
 textarea {
     resize: vertical;
-    min-height: 80px;
+    min-height: 76px;
 }
 
 input:focus,
@@ -73,14 +98,18 @@ select:focus {
     border-color: #2563eb;
 }
 
+/* TIÊU ĐỀ NHÓM */
+
 .section-title {
-    margin-top: 22px;
-    padding-bottom: 8px;
+    margin-top: 21px;
+    padding-bottom: 9px;
     border-bottom: 1px solid #e2e8f0;
     color: #172554;
     font-weight: bold;
-    font-size: 16px;
+    font-size: 15px;
 }
+
+/* SỐ THỨ TỰ */
 
 .switch-row {
     display: flex;
@@ -90,8 +119,10 @@ select:focus {
 }
 
 .switch-row input {
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
+    margin: 0;
+    accent-color: #2563eb;
 }
 
 .two-columns {
@@ -102,12 +133,15 @@ select:focus {
 
 .color-columns input[type="color"] {
     width: 100%;
-    height: 48px;
-    padding: 4px;
+    height: 44px;
+    padding: 3px;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     background: white;
+    cursor: pointer;
 }
+
+/* CÁC NÚT */
 
 .button-grid {
     display: grid;
@@ -117,17 +151,23 @@ select:focus {
 }
 
 button {
-    min-height: 48px;
-    padding: 12px 8px;
+    min-height: 47px;
+    padding: 11px 8px;
     border: none;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: bold;
     cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
 }
 
 button:active {
     transform: scale(0.98);
+}
+
+button:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 2px;
 }
 
 .primary {
@@ -135,9 +175,17 @@ button:active {
     color: white;
 }
 
+.primary:hover {
+    background: #1e40af;
+}
+
 .secondary {
     background: #e2e8f0;
     color: #172033;
+}
+
+.secondary:hover {
+    background: #cbd5e1;
 }
 
 .install-button {
@@ -147,57 +195,164 @@ button:active {
     color: white;
 }
 
+.install-button:hover {
+    background: #166534;
+}
+
+.status {
+    margin-top: 17px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    background: #f1f5f9;
+    color: #15803d;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* KHUNG XEM TRƯỚC */
+
 .preview-panel {
     text-align: center;
-    overflow: hidden;
+    min-height: 650px;
+    position: sticky;
+    top: 18px;
 }
 
 .preview-panel h2 {
-    margin: 0 0 16px;
+    margin: 0 0 20px;
+    color: #172554;
     font-size: 19px;
+}
+
+.preview-area {
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
 }
 
 #preview {
     width: 100%;
-    overflow-x: auto;
     display: flex;
-    justify-content: center;
     align-items: center;
-    min-height: 150px;
+    justify-content: center;
 }
 
 #preview canvas,
 #preview img {
     display: block;
-    max-width: 100%;
+    width: auto;
     height: auto;
+    max-width: 100%;
+    max-height: min(65vh, 620px);
+    object-fit: contain;
 }
 
 .placeholder {
     color: #94a3b8;
+    font-size: 15px;
 }
+
+.preview-note {
+    margin: 14px 0 0;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* CHỮ KÝ */
 
 footer {
     text-align: right;
     color: #64748b;
     font-size: 13px;
-    padding: 4px 5px 12px;
+    padding: 12px 5px 4px;
     font-style: italic;
 }
 
-@media (max-width: 420px) {
-    body {
-        padding: 10px;
+/* MÁY TÍNH MÀN HÌNH NHỎ */
+
+@media (max-width: 950px) {
+    .workspace {
+        grid-template-columns: minmax(300px, 0.9fr) minmax(300px, 1.1fr);
+        gap: 12px;
     }
 
     .panel,
     .preview-panel {
-        padding: 15px;
+        padding: 17px;
+    }
+
+    .preview-area {
+        min-height: 420px;
+        padding: 10px;
+    }
+
+    .preview-panel {
+        min-height: 550px;
+    }
+}
+
+/* ĐIỆN THOẠI VÀ MÁY TÍNH BẢNG */
+
+@media (max-width: 700px) {
+    body {
+        padding: 10px;
+    }
+
+    .header {
+        margin-bottom: 15px;
     }
 
     .header h1 {
-        font-size: 21px;
+        font-size: 22px;
     }
+
+    .workspace {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .panel,
+    .preview-panel {
+        width: 100%;
+        padding: 16px;
+        position: static;
+        min-height: auto;
+    }
+
+    .preview-area {
+        min-height: 280px;
+    }
+
+    #preview canvas,
+    #preview img {
+        max-height: 60vh;
+    }
+
+    button {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 380px) {
+    .two-columns {
+        gap: 8px;
+    }
+
+    .button-grid {
+        gap: 7px;
+    }
+
+    button {
+        font-size: 11px;
+        padding: 10px 5px;
+    }
+}
 
     button {
         font-size: 12px;
