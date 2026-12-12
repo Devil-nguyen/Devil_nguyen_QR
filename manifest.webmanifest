@@ -1,0 +1,19 @@
+{
+    "name": "Devil_nguyen QR Generator",
+    "short_name": "Devil QR",
+    "description": "Ứng dụng tạo mã QR",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#eef2f7",
+    "theme_color": "#172554",
+    "icons": [
+        {
+            "src": "./icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}
