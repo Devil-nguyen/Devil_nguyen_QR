@@ -1,0 +1,5 @@
+const CACHE_NAME="devil-nguyen-qr-v4";
+const FILES_TO_CACHE=["./","./index.html","./style.css","./app.js","./manifest.webmanifest","./icon.svg","./icon-512.png","./qrcode.min.js","https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(FILES_TO_CACHE)).catch(async()=>{const c=await caches.open(CACHE_NAME);await c.addAll(FILES_TO_CACHE.filter(x=>!x.startsWith('http')))}).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(r=>{if(r&&r.ok){const copy=r.clone();caches.open(CACHE_NAME).then(c=>c.put(e.request,copy).catch(()=>{}))}return r}))) });
