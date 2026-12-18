@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#172554">
+
+    <title>Devil_nguyen QR Generator</title>
+
+    <link rel="stylesheet" href="./style.css">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon-512.png" type="image/png">
+    <link rel="apple-touch-icon" href="./icon-512.png">
+</head>
+
+<body>
+    <main class="app">
+        <header class="header">
+            <h1>QR CODE GENERATOR</h1>
+            <p>Tạo mã QR nhanh chóng</p>
+        </header>
+
+        <section class="panel">
+            <label for="qrContent">Nội dung QR</label>
+            <textarea id="qrContent" rows="3" placeholder="Nhập nội dung cần tạo QR..."></textarea>
+
+            <label for="qrName">Tên hiển thị bên dưới QR</label>
+            <input id="qrName" type="text" placeholder="Nhập tên">
+
+            <div class="section-title">Cài đặt số thứ tự</div>
+
+            <label class="switch-row">
+                <input type="checkbox" id="showNumber" checked>
+                <span>Hiển thị số thứ tự</span>
+            </label>
+
+            <div class="two-columns">
+                <div>
+                    <label for="startNumber">Số bắt đầu</label>
+                    <input id="startNumber" type="number" min="0" value="1">
+                </div>
+                <div>
+                    <label for="digitCount">Số chữ số</label>
+                    <input id="digitCount" type="number" min="1" max="9" value="3">
+                </div>
+            </div>
+
+            <div class="section-title">Màu sắc</div>
+
+            <div class="two-columns color-columns">
+                <div>
+                    <label for="numberColor">Màu số thứ tự</label>
+                    <input id="numberColor" type="color" value="#ff0000">
+                </div>
+                <div>
+                    <label for="nameColor">Màu tên</label>
+                    <input id="nameColor" type="color" value="#000000">
+                </div>
+            </div>
+
+            <label for="qrSize">Kích thước QR</label>
+            <select id="qrSize">
+                <option value="200">Nhỏ - 200 px</option>
+                <option value="300" selected>Trung bình - 300 px</option>
+                <option value="400">Lớn - 400 px</option>
+                <option value="500">Rất lớn - 500 px</option>
+            </select>
+
+            <div class="button-grid">
+                <button id="createBtn" class="primary">TẠO QR</button>
+                <button id="nextBtn" class="secondary">TẠO QR TIẾP THEO</button>
+                <button id="saveBtn" class="secondary">LƯU ẢNH PNG</button>
+                <button id="printBtn" class="secondary">IN QR</button>
+            </div>
+
+            <button id="installBtn" class="install-button" hidden>
+                CÀI ĐẶT ỨNG DỤNG
+            </button>
+        </section>
+
+        <section class="preview-panel">
+            <h2>Xem trước</h2>
+            <div id="preview">
+                <p class="placeholder">Mã QR sẽ hiển thị ở đây</p>
+            </div>
+
+            <div class="scanner-tools">
+                <div class="section-title">QUÉT QR / MÃ VẠCH</div>
+                <div class="scan-buttons">
+                    <button id="openCameraBtn" class="primary" type="button">QUÉT BẰNG CAMERA</button>
+                    <button id="chooseImageBtn" class="secondary" type="button">CHỌN ẢNH TỪ THIẾT BỊ</button>
+                </div>
+                <input id="imageInput" type="file" accept="image/*" hidden>
+                <p id="scanStatus" class="scan-status" aria-live="polite">Quét QR và mã vạch phổ biến: EAN, UPC, Code 128, Code 39, ITF...</p>
+                <div id="scanResult" class="scan-result" hidden>
+                    <label for="scanResultText">Kết quả quét</label>
+                    <textarea id="scanResultText" rows="2" readonly></textarea>
+                    <button id="copyResultBtn" class="secondary" type="button">SAO CHÉP KẾT QUẢ</button>
+                </div>
+            </div>
+        </section>
+
+        <div id="cameraModal" class="camera-modal" hidden>
+            <div class="camera-dialog" role="dialog" aria-modal="true" aria-labelledby="cameraTitle">
+                <div class="camera-heading">
+                    <strong id="cameraTitle">Quét QR / mã vạch</strong>
+                    <button id="closeCameraBtn" class="close-camera" type="button" aria-label="Đóng">×</button>
+                </div>
+                <video id="cameraVideo" playsinline muted></video>
+                <p id="cameraStatus" class="scan-status">Đưa mã vào khung hình.</p>
+                <button id="switchCameraBtn" class="secondary" type="button">ĐỔI CAMERA</button>
+            </div>
+        </div>
+
+        <footer>Devil_nguyen</footer>
+    </main>
+
+    <!-- Thư viện QR chạy từ file nội bộ -->
+    <script src="./qrcode.min.js"></script>
+    <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>
