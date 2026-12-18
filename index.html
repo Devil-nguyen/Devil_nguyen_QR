@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172554"><title>Devil_nguyen QR Generator</title>
+<link rel="stylesheet" href="./style.css"><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-512.png" type="image/png"><link rel="apple-touch-icon" href="./icon-512.png">
+</head><body><main class="app">
+<header class="header"><h1>QR CODE GENERATOR</h1><p>Tạo và quét mã QR nhanh chóng</p></header>
+<nav class="tabs"><button class="tab active" data-tab="createPanel">TẠO QR</button><button class="tab" data-tab="scanPanel">QUÉT QR</button></nav>
+<section class="panel tab-panel" id="createPanel">
+<label for="qrContent">Nội dung QR</label><textarea id="qrContent" rows="3" placeholder="Nhập nội dung cần tạo QR..."></textarea>
+<label for="qrName">Tên hiển thị bên dưới QR</label><input id="qrName" type="text" placeholder="Nhập tên">
+<div class="section-title">Cài đặt số thứ tự</div><label class="switch-row"><input type="checkbox" id="showNumber" checked><span>Hiển thị số thứ tự</span></label>
+<div class="two-columns"><div><label for="startNumber">Số bắt đầu</label><input id="startNumber" type="number" min="0" value="1"></div><div><label for="digitCount">Số chữ số</label><input id="digitCount" type="number" min="1" max="9" value="3"></div></div>
+<div class="section-title">Màu sắc chữ (không ảnh hưởng vùng QR)</div><div class="two-columns color-columns"><div><label for="numberColor">Màu số thứ tự</label><input id="numberColor" type="color" value="#ff0000"></div><div><label for="nameColor">Màu tên</label><input id="nameColor" type="color" value="#000000"></div></div>
+<label for="qrSize">Kích thước QR</label><select id="qrSize"><option value="300">300 px</option><option value="400" selected>400 px – Khuyên dùng</option><option value="500">500 px</option><option value="600">600 px – In lớn</option></select>
+<p class="hint">Tối ưu quét: mã đen trên nền trắng, sửa lỗi mức Q, vùng trắng an toàn tối thiểu 4 module.</p>
+<div class="button-grid"><button id="createBtn" class="primary">TẠO QR</button><button id="nextBtn" class="secondary">TẠO QR TIẾP THEO</button><button id="saveBtn" class="secondary">LƯU ẢNH PNG</button><button id="printBtn" class="secondary">IN QR</button></div>
+<button id="installBtn" class="install-button" hidden>CÀI ĐẶT ỨNG DỤNG</button>
+</section>
+<section class="preview-panel tab-panel" id="previewPanel"><h2>Xem trước</h2><div id="preview"><p class="placeholder">Mã QR sẽ hiển thị ở đây</p></div></section>
+<section class="panel tab-panel" id="scanPanel" hidden>
+<div class="section-title">Quét bằng camera</div><p class="hint">Đưa mã QR vào khung hình. Ứng dụng tự động nhận diện, không cần bấm chụp.</p>
+<div class="camera-box"><video id="cameraVideo" playsinline muted></video><div class="scan-frame"></div></div>
+<div class="button-grid"><button id="startCameraBtn" class="primary">BẬT CAMERA</button><button id="stopCameraBtn" class="secondary" disabled>DỪNG CAMERA</button></div>
+<p id="cameraStatus" class="status" aria-live="polite">Camera chưa bật.</p>
+<div class="section-title">Quét QR từ ảnh</div><label class="file-picker" for="imageInput">CHỌN ẢNH / CHỤP ẢNH</label><input id="imageInput" type="file" accept="image/*" capture="environment" hidden>
+<p class="hint">Hỗ trợ ảnh JPG, PNG, WebP; có thể chọn ảnh chụp QR từ thư viện.</p>
+<div id="imagePreview"></div><p id="scanStatus" class="status" aria-live="polite"></p>
+<div class="section-title">Kết quả giải mã</div><textarea id="scanResult" rows="4" readonly placeholder="Nội dung QR sẽ hiển thị tại đây..."></textarea>
+<div class="button-grid"><button id="copyResultBtn" class="secondary" disabled>SAO CHÉP KẾT QUẢ</button><button id="openResultBtn" class="secondary" disabled>MỞ LIÊN KẾT</button></div>
+</section>
+<footer>Devil_nguyen</footer></main>
+<script src="./qrcode.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script><script src="./app.js"></script>
+</body></html>
