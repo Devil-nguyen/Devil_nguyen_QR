@@ -318,21 +318,52 @@ if ("serviceWorker" in navigator) {
     });
 }
 
-/* Quét đa định dạng: QR và mã vạch phổ biến */
+
+/* Bộ quét đa định dạng QR + barcode. */
 let zxingReader = null;
 let cameraControls = null;
 let currentFacingMode = "environment";
+let activeImageUrl = null;
 
 function scannerStatus(message) {
-    $("scanStatus").textContent = message;
-    $("cameraStatus").textContent = message;
+    const status = $("scanStatus");
+    const cameraStatus = $("cameraStatus");
+    if (status) status.textContent = message;
+    if (cameraStatus) cameraStatus.textContent = message;
 }
 
 function getMultiFormatReader() {
     if (!window.ZXingBrowser || !window.ZXingBrowser.BrowserMultiFormatReader) {
-        throw new Error("Không tải được thư viện quét mã. Kiểm tra Internet rồi tải lại trang.");
+        throw new Error("Không tải được ZXing. Kiểm tra kết nối Internet rồi tải lại trang.");
     }
-    if (!zxingReader) zxingReader = new window.ZXingBrowser.BrowserMultiFormatReader();
+    if (!zxingReader) {
+        const Z = window.ZXingBrowser;
+        const hints = new Map();
+        if (Z.DecodeHintType && Z.BarcodeFormat) {
+            hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [
+                Z.BarcodeFormat.QR_CODE,
+                Z.BarcodeFormat.EAN_13,
+                Z.BarcodeFormat.EAN_8,
+                Z.BarcodeFormat.UPC_A,
+                Z.BarcodeFormat.UPC_E,
+                Z.BarcodeFormat.CODE_128,
+                Z.BarcodeFormat.CODE_39,
+                Z.BarcodeFormat.CODE_93,
+                Z.BarcodeFormat.ITF,
+                Z.BarcodeFormat.CODABAR,
+                Z.BarcodeFormat.DATA_MATRIX,
+                Z.BarcodeFormat.PDF_417,
+                Z.BarcodeFormat.AZTEC
+            ].filter(Boolean));
+            if (Z.DecodeHintType.TRY_HARDER) {
+                hints.set(Z.DecodeHintType.TRY_HARDER, true);
+            }
+        }
+        zxingReader = new Z.BrowserMultiFormatReader(hints, {
+            delayBetweenScanAttempts: 120,
+            delayBetweenScanSuccess: 250
+        });
+    }
     return zxingReader;
 }
 
@@ -350,34 +381,66 @@ function stopScannerCamera() {
 }
 
 function showScannerResult(result) {
-    const format = result.getBarcodeFormat ? result.getBarcodeFormat() : "";
     $("scanResultText").value = result.getText();
     $("scanResult").hidden = false;
-    scannerStatus(format ? `Đã đọc thành công: ${format}` : "Đã đọc mã thành công.");
+    const format = result.getBarcodeFormat ? result.getBarcodeFormat() : "";
+    scannerStatus(format ? `Đã nhận diện: ${format}` : "Đã nhận diện thành công.");
     stopScannerCamera();
 }
 
 $("chooseImageBtn").addEventListener("click", () => {
-    // Không đặt capture: luôn mở hộp chọn ảnh/thư viện, không ép chụp ảnh.
-    $("imageInput").click();
+    // Không có thuộc tính capture: trình duyệt mở bộ chọn tệp/thư viện ảnh.
+    const picker = $("imageInput");
+    picker.value = "";
+    picker.click();
 });
 
 $("imageInput").addEventListener("change", async event => {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     $("scanResult").hidden = true;
-    scannerStatus("Đang phân tích ảnh...");
-    let objectUrl;
+    scannerStatus(`Đang đọc ảnh: ${file.name}`);
     try {
         const reader = getMultiFormatReader();
-        objectUrl = URL.createObjectURL(file);
-        const result = await reader.decodeFromImageUrl(objectUrl);
-        showScannerResult(result);
+        if (activeImageUrl) URL.revokeObjectURL(activeImageUrl);
+        activeImageUrl = URL.createObjectURL(file);
+        const image = new Image();
+        image.decoding = "async";
+        image.src = activeImageUrl;
+        await image.decode();
+
+        // First use ZXing multi-format decoder with TRY_HARDER and barcode formats.
+        let result = null;
+        try {
+            result = await reader.decodeFromImageElement(image);
+        } catch (_) {}
+
+        // Native BarcodeDetector fallback on browsers that implement it.
+        if (!result && "BarcodeDetector" in window) {
+            const supported = await window.BarcodeDetector.getSupportedFormats().catch(() => []);
+            const wanted = ["qr_code","ean_13","ean_8","upc_a","upc_e","code_128","code_39","code_93","itf","codabar","data_matrix","pdf417","aztec"];
+            const formats = wanted.filter(f => supported.includes(f));
+            if (formats.length) {
+                const detector = new window.BarcodeDetector({ formats });
+                const hits = await detector.detect(image);
+                if (hits.length) {
+                    $("scanResultText").value = hits[0].rawValue;
+                    $("scanResult").hidden = false;
+                    scannerStatus(`Đã nhận diện: ${hits[0].format}`);
+                    return;
+                }
+            }
+        }
+
+        if (result) {
+            showScannerResult(result);
+        } else {
+            scannerStatus("Không tìm thấy QR hoặc mã vạch. Hãy thử ảnh rõ hơn, đủ sáng, chụp thẳng và không cắt mất hai đầu mã.");
+        }
     } catch (error) {
-        console.warn("Không đọc được mã trong ảnh:", error);
-        scannerStatus("Không tìm thấy mã đọc được. Hãy chọn ảnh rõ nét, đủ sáng và không cắt mất viền mã.");
+        console.error("Image scan error:", error);
+        scannerStatus(error.message || "Không thể đọc ảnh này. Hãy chọn ảnh JPG, PNG hoặc WEBP.");
     } finally {
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
         event.target.value = "";
     }
 });
@@ -393,7 +456,7 @@ async function startScannerCamera() {
             $("cameraVideo"),
             result => { if (result) showScannerResult(result); }
         );
-        $("cameraStatus").textContent = "Đưa QR hoặc mã vạch vào khung hình. Ứng dụng tự động nhận diện.";
+        $("cameraStatus").textContent = "Đưa QR hoặc mã vạch vào khung hình. Giữ mã đủ sáng và rõ nét.";
     } catch (error) {
         console.error("Camera error:", error);
         $("cameraStatus").textContent = "Không mở được camera. Hãy cấp quyền camera và dùng website qua HTTPS.";
@@ -411,19 +474,17 @@ $("switchCameraBtn").addEventListener("click", async () => {
     stopScannerCamera();
     $("cameraModal").hidden = false;
     try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: currentFacingMode } }, audio: false
-        });
-        const video = $("cameraVideo");
-        video.srcObject = stream;
-        await video.play();
         const reader = getMultiFormatReader();
-        cameraControls = await reader.decodeFromVideoElement(video, result => {
-            if (result) showScannerResult(result);
-        });
+        cameraControls = await reader.decodeFromVideoDevice(
+            undefined,
+            $("cameraVideo"),
+            result => { if (result) showScannerResult(result); },
+            { video: { facingMode: { ideal: currentFacingMode } } }
+        );
         $("cameraStatus").textContent = "Đã đổi camera. Đưa mã vào khung hình.";
     } catch (error) {
-        $("cameraStatus").textContent = "Không đổi được camera trên thiết bị này.";
+        console.error("Switch camera:", error);
+        $("cameraStatus").textContent = "Thiết bị không hỗ trợ đổi camera hoặc chưa cấp quyền.";
     }
 });
 
@@ -434,7 +495,7 @@ $("copyResultBtn").addEventListener("click", async () => {
         await navigator.clipboard.writeText(value);
         $("copyResultBtn").textContent = "ĐÃ SAO CHÉP";
         setTimeout(() => $("copyResultBtn").textContent = "SAO CHÉP KẾT QUẢ", 1500);
-    } catch (error) {
+    } catch (_) {
         $("scanResultText").select();
         document.execCommand("copy");
         scannerStatus("Đã sao chép kết quả.");

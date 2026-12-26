@@ -90,8 +90,8 @@
                     <button id="openCameraBtn" class="primary" type="button">QUÉT BẰNG CAMERA</button>
                     <button id="chooseImageBtn" class="secondary" type="button">CHỌN ẢNH TỪ THIẾT BỊ</button>
                 </div>
-                <input id="imageInput" type="file" accept="image/*" hidden>
-                <p id="scanStatus" class="scan-status" aria-live="polite">Quét QR và mã vạch phổ biến: EAN, UPC, Code 128, Code 39, ITF...</p>
+                <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/*" hidden>
+                <p id="scanStatus" class="scan-status" aria-live="polite">Chọn ảnh có sẵn trong thư viện hoặc quét trực tiếp bằng camera. Hỗ trợ QR và mã vạch.</p>
                 <div id="scanResult" class="scan-result" hidden>
                     <label for="scanResultText">Kết quả quét</label>
                     <textarea id="scanResultText" rows="2" readonly></textarea>
