@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "devil-nguyen-qr-v7";
+const CACHE_NAME = "devil-nguyen-qr-v8";
 
 const FILES_TO_CACHE = [
     "./",
