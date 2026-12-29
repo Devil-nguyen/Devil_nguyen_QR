@@ -97,6 +97,15 @@
                     <textarea id="scanResultText" rows="2" readonly></textarea>
                     <button id="copyResultBtn" class="secondary" type="button">SAO CHÉP KẾT QUẢ</button>
                 </div>
+                <div class="history-panel">
+                    <div class="history-heading">
+                        <strong>Lịch sử quét</strong>
+                        <button id="clearHistoryBtn" class="history-clear" type="button">XÓA LỊCH SỬ</button>
+                    </div>
+                    <div id="scanHistory" class="scan-history">
+                        <p class="history-empty">Chưa có dữ liệu.</p>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -108,7 +117,12 @@
                 </div>
                 <video id="cameraVideo" playsinline muted></video>
                 <p id="cameraStatus" class="scan-status">Đưa mã vào khung hình.</p>
-                <button id="switchCameraBtn" class="secondary" type="button">ĐỔI CAMERA</button>
+                <div class="camera-controls">
+                    <label class="inline-toggle"><input id="continuousScan" type="checkbox" checked> Quét liên tục</label>
+                    <button id="torchBtn" class="secondary" type="button" disabled>FLASH: KHÔNG HỖ TRỢ</button>
+                    <label class="zoom-control" for="zoomRange">Zoom <input id="zoomRange" type="range" min="1" max="1" step="0.1" value="1" disabled></label>
+                    <button id="switchCameraBtn" class="secondary" type="button">ĐỔI CAMERA</button>
+                </div>
             </div>
         </div>
 

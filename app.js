@@ -191,6 +191,10 @@ function makeQR(settings, number) {
 async function generateQR(number) {
     const settings = getSettings();
     if (!settings) return false;
+    if (!Number.isInteger(number) || number < 0 || number > 999999999) {
+        alert("Số thứ tự đã vượt giới hạn 0 đến 999999999.");
+        return false;
+    }
 
     $("createBtn").disabled = true;
     $("nextBtn").disabled = true;
@@ -319,42 +323,40 @@ if ("serviceWorker" in navigator) {
 }
 
 
-/* Bộ quét đa định dạng QR + barcode. */
+/* Scanner V7: ZXing multi-format, continuous scan, image decode, history, torch and zoom. */
 let zxingReader = null;
 let cameraControls = null;
-let currentFacingMode = "environment";
+let cameraTrack = null;
 let activeImageUrl = null;
+let torchEnabled = false;
+let lastScannedValue = "";
+let lastScannedAt = 0;
+
+const SCAN_HISTORY_KEY = "devil-nguyen-qr-scan-history-v7";
+const SCAN_HISTORY_LIMIT = 30;
 
 function scannerStatus(message) {
-    const status = $("scanStatus");
-    const cameraStatus = $("cameraStatus");
-    if (status) status.textContent = message;
-    if (cameraStatus) cameraStatus.textContent = message;
+    const el = $("scanStatus");
+    if (el) el.textContent = message;
 }
-
+function cameraStatus(message) {
+    const el = $("cameraStatus");
+    if (el) el.textContent = message;
+}
 function getMultiFormatReader() {
-    if (!window.ZXingBrowser || !window.ZXingBrowser.BrowserMultiFormatReader) {
-        throw new Error("Không tải được ZXing. Kiểm tra kết nối Internet rồi tải lại trang.");
+    const Z = window.ZXingBrowser;
+    if (!Z || !Z.BrowserMultiFormatReader) {
+        throw new Error("Không tải được thư viện ZXing. Hãy kiểm tra kết nối Internet rồi tải lại trang.");
     }
     if (!zxingReader) {
-        const Z = window.ZXingBrowser;
         const hints = new Map();
         if (Z.DecodeHintType && Z.BarcodeFormat) {
-            hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [
-                Z.BarcodeFormat.QR_CODE,
-                Z.BarcodeFormat.EAN_13,
-                Z.BarcodeFormat.EAN_8,
-                Z.BarcodeFormat.UPC_A,
-                Z.BarcodeFormat.UPC_E,
-                Z.BarcodeFormat.CODE_128,
-                Z.BarcodeFormat.CODE_39,
-                Z.BarcodeFormat.CODE_93,
-                Z.BarcodeFormat.ITF,
-                Z.BarcodeFormat.CODABAR,
-                Z.BarcodeFormat.DATA_MATRIX,
-                Z.BarcodeFormat.PDF_417,
-                Z.BarcodeFormat.AZTEC
-            ].filter(Boolean));
+            const formats = [
+                "QR_CODE", "EAN_13", "EAN_8", "UPC_A", "UPC_E",
+                "CODE_128", "CODE_39", "CODE_93", "ITF", "CODABAR",
+                "DATA_MATRIX", "PDF_417", "AZTEC"
+            ].map(name => Z.BarcodeFormat[name]).filter(Boolean);
+            hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, formats);
             if (Z.DecodeHintType.TRY_HARDER) {
                 hints.set(Z.DecodeHintType.TRY_HARDER, true);
             }
@@ -366,7 +368,198 @@ function getMultiFormatReader() {
     }
     return zxingReader;
 }
+function readHistory() {
+    try {
+        const value = JSON.parse(localStorage.getItem(SCAN_HISTORY_KEY) || "[]");
+        return Array.isArray(value) ? value : [];
+    } catch (_) {
+        return [];
+    }
+}
+function renderHistory() {
+    const host = $("scanHistory");
+    if (!host) return;
+    const items = readHistory();
+    host.replaceChildren();
+    if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "history-empty";
+        empty.textContent = "Chưa có dữ liệu.";
+        host.appendChild(empty);
+        return;
+    }
+    items.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "history-item";
 
+        const info = document.createElement("div");
+        info.className = "history-info";
+
+        const value = document.createElement("div");
+        value.className = "history-value";
+        value.textContent = item.text;
+
+        const meta = document.createElement("small");
+        meta.textContent = `${item.format || "Mã vạch"} · ${item.time || ""}`;
+        info.append(value, meta);
+
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "history-copy";
+        copy.textContent = "COPY";
+        copy.addEventListener("click", () => copyText(item.text));
+
+        row.append(info, copy);
+        host.appendChild(row);
+    });
+}
+function saveHistory(text, format) {
+    const items = readHistory();
+    const now = Date.now();
+
+    // Ignore the same code repeatedly detected in adjacent camera frames.
+    if (items[0] && items[0].text === text && now - (items[0].stamp || 0) < 1800) {
+        return;
+    }
+    items.unshift({
+        text,
+        format: String(format || "Mã vạch"),
+        time: new Date(now).toLocaleString("vi-VN"),
+        stamp: now
+    });
+    try {
+        localStorage.setItem(SCAN_HISTORY_KEY, JSON.stringify(items.slice(0, SCAN_HISTORY_LIMIT)));
+    } catch (error) {
+        console.warn("Không thể lưu lịch sử quét:", error);
+    }
+    renderHistory();
+}
+async function copyText(value) {
+    if (!value) return;
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(value);
+        } else {
+            const temporary = document.createElement("textarea");
+            temporary.value = value;
+            temporary.style.position = "fixed";
+            temporary.style.opacity = "0";
+            document.body.appendChild(temporary);
+            temporary.select();
+            const copied = document.execCommand("copy");
+            temporary.remove();
+            if (!copied) throw new Error("Trình duyệt không cho phép sao chép.");
+        }
+        scannerStatus("Đã sao chép kết quả.");
+    } catch (error) {
+        scannerStatus("Không thể sao chép tự động. Hãy chọn nội dung và sao chép thủ công.");
+    }
+}
+function showScannerResult(result, source) {
+    let value = "";
+    let format = "Mã vạch";
+    try {
+        value = typeof result.getText === "function" ? result.getText() : (result.rawValue || "");
+        if (typeof result.getBarcodeFormat === "function") {
+            format = result.getBarcodeFormat();
+        } else if (result.format) {
+            format = result.format;
+        }
+    } catch (_) {}
+    if (!value) return;
+
+    const now = Date.now();
+    if (value === lastScannedValue && now - lastScannedAt < 1300) return;
+    lastScannedValue = value;
+    lastScannedAt = now;
+
+    $("scanResultText").value = value;
+    $("scanResult").hidden = false;
+    scannerStatus(`Đã nhận diện: ${format}`);
+    saveHistory(value, format);
+
+    if (navigator.vibrate) {
+        try { navigator.vibrate(100); } catch (_) {}
+    }
+
+    // Continuous mode leaves the stream active. Single mode stops after one result.
+    if (source === "camera" && !$("continuousScan").checked) {
+        stopScannerCamera();
+    }
+}
+function explainCameraError(error) {
+    const name = error && error.name;
+    if (!window.isSecureContext) {
+        return "Camera chỉ hoạt động trên HTTPS hoặc localhost. Hãy mở ứng dụng bằng đường dẫn HTTPS.";
+    }
+    if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+        return "Bạn chưa cấp quyền camera hoặc đã từ chối quyền. Hãy mở quyền Camera trong cài đặt trình duyệt rồi thử lại.";
+    }
+    if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return "Không tìm thấy camera trên thiết bị.";
+    }
+    if (name === "NotReadableError" || name === "TrackStartError") {
+        return "Camera đang được ứng dụng khác sử dụng hoặc không thể khởi động. Hãy đóng ứng dụng đang dùng camera.";
+    }
+    if (name === "OverconstrainedError") {
+        return "Camera không hỗ trợ cấu hình được yêu cầu. Hãy thử đổi camera.";
+    }
+    return `Không mở được camera (${name || "lỗi"}). ${error && error.message ? error.message : "Hãy kiểm tra quyền camera."}`;
+}
+function resetCameraFeatures() {
+    cameraTrack = null;
+    torchEnabled = false;
+    $("torchBtn").disabled = true;
+    $("torchBtn").textContent = "FLASH: KHÔNG HỖ TRỢ";
+    $("zoomRange").disabled = true;
+    $("zoomRange").min = 1;
+    $("zoomRange").max = 1;
+    $("zoomRange").value = 1;
+}
+async function configureCameraFeatures() {
+    const video = $("cameraVideo");
+    const stream = video.srcObject;
+    cameraTrack = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+    torchEnabled = false;
+
+    const torchButton = $("torchBtn");
+    const zoom = $("zoomRange");
+
+    if (!cameraTrack || typeof cameraTrack.getCapabilities !== "function") {
+        torchButton.disabled = true;
+        torchButton.textContent = "FLASH: KHÔNG HỖ TRỢ";
+        zoom.disabled = true;
+        return;
+    }
+
+    let capabilities = {};
+    let settings = {};
+    try {
+        capabilities = cameraTrack.getCapabilities();
+        settings = cameraTrack.getSettings ? cameraTrack.getSettings() : {};
+    } catch (_) {}
+
+    if (capabilities.torch) {
+        torchButton.disabled = false;
+        torchButton.textContent = "BẬT FLASH";
+    } else {
+        torchButton.disabled = true;
+        torchButton.textContent = "FLASH: KHÔNG HỖ TRỢ";
+    }
+
+    if (capabilities.zoom) {
+        zoom.min = capabilities.zoom.min || 1;
+        zoom.max = capabilities.zoom.max || 1;
+        zoom.step = capabilities.zoom.step || 0.1;
+        zoom.value = Math.min(
+            Number(zoom.max),
+            Math.max(Number(zoom.min), Number(settings.zoom || zoom.min))
+        );
+        zoom.disabled = Number(zoom.max) <= Number(zoom.min);
+    } else {
+        zoom.disabled = true;
+    }
+}
 function stopScannerCamera() {
     if (cameraControls) {
         try { cameraControls.stop(); } catch (_) {}
@@ -374,134 +567,181 @@ function stopScannerCamera() {
     }
     const video = $("cameraVideo");
     if (video && video.srcObject) {
-        video.srcObject.getTracks().forEach(track => track.stop());
+        try { video.srcObject.getTracks().forEach(track => track.stop()); } catch (_) {}
         video.srcObject = null;
     }
+    if (video) {
+        try { video.pause(); } catch (_) {}
+    }
+    resetCameraFeatures();
     $("cameraModal").hidden = true;
 }
-
-function showScannerResult(result) {
-    $("scanResultText").value = result.getText();
-    $("scanResult").hidden = false;
-    const format = result.getBarcodeFormat ? result.getBarcodeFormat() : "";
-    scannerStatus(format ? `Đã nhận diện: ${format}` : "Đã nhận diện thành công.");
-    stopScannerCamera();
+async function startScannerCamera(deviceId) {
+    $("scanResult").hidden = true;
+    $("cameraModal").hidden = false;
+    cameraStatus("Đang xin quyền và khởi động camera...");
+    try {
+        const reader = getMultiFormatReader();
+        // ZXing Browser 0.1.5 signature: (deviceId, videoElement, callback).
+        cameraControls = await reader.decodeFromVideoDevice(
+            deviceId || undefined,
+            $("cameraVideo"),
+            result => {
+                if (result) showScannerResult(result, "camera");
+            }
+        );
+        const video = $("cameraVideo");
+        if (video.srcObject && video.readyState < 2) {
+            await new Promise(resolve => {
+                video.onloadedmetadata = () => resolve();
+                setTimeout(resolve, 1500);
+            });
+        }
+        await configureCameraFeatures();
+        cameraStatus("Đưa QR hoặc mã vạch vào khung hình. Quét liên tục đang bật nếu được chọn.");
+    } catch (error) {
+        console.error("Camera error:", error);
+        cameraStatus(explainCameraError(error));
+        stopScannerCamera();
+        $("cameraModal").hidden = false;
+        cameraStatus(explainCameraError(error));
+    }
 }
 
 $("chooseImageBtn").addEventListener("click", () => {
-    // Không có thuộc tính capture: trình duyệt mở bộ chọn tệp/thư viện ảnh.
     const picker = $("imageInput");
     picker.value = "";
     picker.click();
 });
-
 $("imageInput").addEventListener("change", async event => {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     $("scanResult").hidden = true;
     scannerStatus(`Đang đọc ảnh: ${file.name}`);
+
     try {
         const reader = getMultiFormatReader();
         if (activeImageUrl) URL.revokeObjectURL(activeImageUrl);
         activeImageUrl = URL.createObjectURL(file);
+
         const image = new Image();
         image.decoding = "async";
         image.src = activeImageUrl;
-        await image.decode();
+        if (typeof image.decode === "function") {
+            await image.decode();
+        } else {
+            await new Promise((resolve, reject) => {
+                image.onload = resolve;
+                image.onerror = () => reject(new Error("Không mở được tệp ảnh."));
+            });
+        }
 
-        // First use ZXing multi-format decoder with TRY_HARDER and barcode formats.
         let result = null;
         try {
             result = await reader.decodeFromImageElement(image);
-        } catch (_) {}
+        } catch (_) {
+            // Continue to native BarcodeDetector fallback when available.
+        }
 
-        // Native BarcodeDetector fallback on browsers that implement it.
-        if (!result && "BarcodeDetector" in window) {
+        if (result) {
+            showScannerResult(result, "image");
+            return;
+        }
+
+        if ("BarcodeDetector" in window) {
             const supported = await window.BarcodeDetector.getSupportedFormats().catch(() => []);
-            const wanted = ["qr_code","ean_13","ean_8","upc_a","upc_e","code_128","code_39","code_93","itf","codabar","data_matrix","pdf417","aztec"];
-            const formats = wanted.filter(f => supported.includes(f));
+            const wanted = [
+                "qr_code", "ean_13", "ean_8", "upc_a", "upc_e",
+                "code_128", "code_39", "code_93", "itf", "codabar",
+                "data_matrix", "pdf417", "aztec"
+            ];
+            const formats = wanted.filter(format => supported.includes(format));
             if (formats.length) {
                 const detector = new window.BarcodeDetector({ formats });
                 const hits = await detector.detect(image);
                 if (hits.length) {
-                    $("scanResultText").value = hits[0].rawValue;
-                    $("scanResult").hidden = false;
-                    scannerStatus(`Đã nhận diện: ${hits[0].format}`);
+                    showScannerResult(hits[0], "image");
                     return;
                 }
             }
         }
-
-        if (result) {
-            showScannerResult(result);
-        } else {
-            scannerStatus("Không tìm thấy QR hoặc mã vạch. Hãy thử ảnh rõ hơn, đủ sáng, chụp thẳng và không cắt mất hai đầu mã.");
-        }
+        scannerStatus("Không tìm thấy mã trong ảnh. Hãy chọn ảnh rõ nét, đủ sáng và không cắt mất mã.");
     } catch (error) {
         console.error("Image scan error:", error);
-        scannerStatus(error.message || "Không thể đọc ảnh này. Hãy chọn ảnh JPG, PNG hoặc WEBP.");
+        scannerStatus(`Không thể đọc ảnh: ${error.message || "Định dạng ảnh không được hỗ trợ."}`);
     } finally {
         event.target.value = "";
     }
 });
 
-async function startScannerCamera() {
-    $("scanResult").hidden = true;
-    $("cameraModal").hidden = false;
-    $("cameraStatus").textContent = "Đang mở camera...";
-    try {
-        const reader = getMultiFormatReader();
-        cameraControls = await reader.decodeFromVideoDevice(
-            undefined,
-            $("cameraVideo"),
-            result => { if (result) showScannerResult(result); }
-        );
-        $("cameraStatus").textContent = "Đưa QR hoặc mã vạch vào khung hình. Giữ mã đủ sáng và rõ nét.";
-    } catch (error) {
-        console.error("Camera error:", error);
-        $("cameraStatus").textContent = "Không mở được camera. Hãy cấp quyền camera và dùng website qua HTTPS.";
-    }
-}
-
-$("openCameraBtn").addEventListener("click", startScannerCamera);
+$("openCameraBtn").addEventListener("click", () => {
+    lastScannedValue = "";
+    lastScannedAt = 0;
+    startScannerCamera();
+});
 $("closeCameraBtn").addEventListener("click", stopScannerCamera);
 $("cameraModal").addEventListener("click", event => {
     if (event.target === $("cameraModal")) stopScannerCamera();
 });
-
 $("switchCameraBtn").addEventListener("click", async () => {
-    currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
-    stopScannerCamera();
-    $("cameraModal").hidden = false;
+    const button = $("switchCameraBtn");
+    button.disabled = true;
     try {
         const reader = getMultiFormatReader();
-        cameraControls = await reader.decodeFromVideoDevice(
-            undefined,
-            $("cameraVideo"),
-            result => { if (result) showScannerResult(result); },
-            { video: { facingMode: { ideal: currentFacingMode } } }
-        );
-        $("cameraStatus").textContent = "Đã đổi camera. Đưa mã vào khung hình.";
+        const devices = await reader.listVideoInputDevices();
+        if (!devices.length) throw new Error("Không tìm thấy camera.");
+
+        const currentId = cameraTrack && cameraTrack.getSettings
+            ? cameraTrack.getSettings().deviceId
+            : "";
+        let nextDevice = devices.find(device => device.deviceId !== currentId);
+
+        // Prefer a rear/environment camera when the device exposes labels.
+        if (!currentId) {
+            nextDevice = devices.find(device => /back|rear|environment|sau/i.test(device.label)) || devices[0];
+        }
+        if (!nextDevice) nextDevice = devices[0];
+
+        stopScannerCamera();
+        await startScannerCamera(nextDevice.deviceId);
     } catch (error) {
-        console.error("Switch camera:", error);
-        $("cameraStatus").textContent = "Thiết bị không hỗ trợ đổi camera hoặc chưa cấp quyền.";
+        cameraStatus(error.message || "Không thể đổi camera trên thiết bị này.");
+    } finally {
+        button.disabled = false;
     }
 });
-
-$("copyResultBtn").addEventListener("click", async () => {
-    const value = $("scanResultText").value;
-    if (!value) return;
+$("torchBtn").addEventListener("click", async () => {
+    if (!cameraTrack) return;
     try {
-        await navigator.clipboard.writeText(value);
-        $("copyResultBtn").textContent = "ĐÃ SAO CHÉP";
-        setTimeout(() => $("copyResultBtn").textContent = "SAO CHÉP KẾT QUẢ", 1500);
-    } catch (_) {
-        $("scanResultText").select();
-        document.execCommand("copy");
-        scannerStatus("Đã sao chép kết quả.");
+        const nextState = !torchEnabled;
+        await cameraTrack.applyConstraints({ advanced: [{ torch: nextState }] });
+        torchEnabled = nextState;
+        $("torchBtn").textContent = torchEnabled ? "TẮT FLASH" : "BẬT FLASH";
+    } catch (error) {
+        console.warn("Flash is not supported by this camera:", error);
+        $("torchBtn").disabled = true;
+        $("torchBtn").textContent = "FLASH: KHÔNG KHẢ DỤNG";
     }
 });
-
+$("zoomRange").addEventListener("input", async event => {
+    if (!cameraTrack) return;
+    try {
+        await cameraTrack.applyConstraints({ advanced: [{ zoom: Number(event.target.value) }] });
+    } catch (error) {
+        console.warn("Camera zoom unavailable:", error);
+        $("zoomRange").disabled = true;
+        cameraStatus("Camera này không hỗ trợ điều chỉnh zoom.");
+    }
+});
+$("copyResultBtn").addEventListener("click", () => copyText($("scanResultText").value));
+$("clearHistoryBtn").addEventListener("click", () => {
+    if (!confirm("Bạn có chắc muốn xóa toàn bộ lịch sử quét?")) return;
+    localStorage.removeItem(SCAN_HISTORY_KEY);
+    renderHistory();
+});
 document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopScannerCamera();
 });
+window.addEventListener("pagehide", stopScannerCamera);
+
+renderHistory();
